@@ -18,6 +18,12 @@ const routes = [
     meta: { title: '云虚机矩阵' }
   },
   {
+    path: '/device/:id',
+    name: 'DeviceControl',
+    component: () => import('@/views/DeviceControlPage.vue'),
+    meta: { title: '设备直控' }
+  },
+  {
     path: '/files',
     name: 'Files',
     component: () => import('@/views/FileManagerPage.vue'),

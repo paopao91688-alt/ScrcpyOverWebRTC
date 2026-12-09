@@ -13,6 +13,7 @@ export const defaultSettings = {
   pageAudioMuted: false,
   debug: false,
   snapshotInterval: 10,
+  wakeOnConnect: false,
   powerOff: false,
   connectionPath: 'auto',
   ipPreference: 'auto',
@@ -52,6 +53,7 @@ function parseSettings(parsed) {
   if (parsed.pageAudioMuted === undefined) parsed.pageAudioMuted = defaultSettings.pageAudioMuted
   if (parsed.debug === undefined) parsed.debug = defaultSettings.debug
   if (parsed.snapshotInterval === undefined) parsed.snapshotInterval = defaultSettings.snapshotInterval
+  if (parsed.wakeOnConnect === undefined) parsed.wakeOnConnect = defaultSettings.wakeOnConnect
   if (parsed.powerOff === undefined) parsed.powerOff = defaultSettings.powerOff
   if (parsed.connectionPath === undefined) parsed.connectionPath = defaultSettings.connectionPath
   if (parsed.ipPreference === undefined) parsed.ipPreference = defaultSettings.ipPreference

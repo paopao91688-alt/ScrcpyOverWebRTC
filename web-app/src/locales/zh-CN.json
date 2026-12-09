@@ -257,6 +257,7 @@
     "home": "首页",
     "tasks": "多任务切换",
     "power": "电源",
+    "wakeScreen": "点亮屏幕",
     "volumeUp": "音量+",
     "volumeDown": "音量-",
     "rotate": "横竖屏旋转",
@@ -778,6 +779,8 @@
     "ipHint": "控制是否过滤或禁用 IPv4 / IPv6 的连接候选地址",
     "turnOffScreen": "开启息屏连接",
     "turnOffScreenHint": "唤醒录屏后自动切断真机显示背光 (防窥省电)",
+    "wakeOnConnect": "连接时自动点亮屏幕",
+    "wakeOnConnectHint": "关闭后连接设备不再主动唤醒屏幕，可用侧栏电源键手动点亮",
     "stayAwake": "保持设备唤醒",
     "stayAwakeHint": "连接与预览期间防止设备自动进入休眠熄屏",
     "verboseLog": "开启 Agent 调试日志",
@@ -1225,7 +1228,9 @@
         "adb": "电脑 ADB 一键部署 (无需 Root)",
         "adbShort": "电脑 ADB 一键部署",
         "magisk": "Magisk / KSU 刷机模块 (Root 开机自启)",
-        "magiskShort": "Magisk 模块 (Root)"
+        "magiskShort": "Magisk 模块 (Root)",
+        "sh": "root 直装脚本 (不显示模块)",
+        "shShort": "root 直装脚本"
       },
       "appBannerTitle": "手机端直连：Android App 客户端",
       "appBannerDesc": "无需电脑即可在手机端直接安装客户端运行，支持 Root / Shizuku 双引擎与前台常驻保活，适合真机免 PC 快速接入与操控。",
@@ -1275,7 +1280,19 @@
       "methodBDesc": "在手机终端 (如 Termux) 执行 <code>su</code> 然后输入 <code>cpctl</code> 打开交互控制台，按 <code>4</code> 即可视化修改信令地址、ICE Servers、设备 ID 与视频码率。",
       "verifyMagiskTitle": "验证 Magisk 模块服务状态",
       "otherMagiskDownloads": "下载原始模块",
-      "otherMagiskMethods": "其他配置方式（命令行与终端）"
+      "otherMagiskMethods": "其他配置方式（命令行与终端）",
+      "shPrereqTitle": "📋 root 直装脚本前准备：",
+      "shPrereqRoot": "<b>手机端</b>：已获取 <b>root</b>（Magisk / KernelSU / APatch 任一即可），能执行 <code>su</code>。",
+      "shPrereqNoModule": "<b>不需要</b>刷模块、不需要重启手机；<b>不需要</b> <code>chmod 777</code>，脚本 644 权限用 <code>sh</code> 跑即可。",
+      "getRootScript": "生成直装脚本",
+      "runRootScriptTitle": "把脚本推到手机并以 root 执行",
+      "runRootScriptDesc": "脚本连到面板下载当前这一份 Agent，写入开机钩子（<code>/data/adb/service.d</code>），立刻拉起并等注册完成。Root 管理器的<b>模块列表里不会出现任何条目</b>。",
+      "pushTitle": "推到手机",
+      "installTitle": "root shell 里执行",
+      "shNoteTag": "与模块的区别",
+      "shNoteTitle": "为什么模块列表是空的",
+      "shNoteDesc": "模块列表只扫 <code>/data/adb/modules</code> 与 <code>/data/adb/modules_update</code>；本脚本只写一个 <code>service.d</code> 钩子文件，它是普通脚本，不是模块。之前刷过同名 ZIP 模块的，install 会顺手删掉模块目录。",
+      "verifyRootScriptTitle": "验证状态与日志"
     },
     "magiskBuilder": {
       "maxFps": "最大帧率（0 表示不限制）",
@@ -1316,6 +1333,45 @@
       "generatedSettings": "本次下载包：开机自启 {autoStart}；刷入配置 {configPolicy}。",
       "preserveConfig": "保留手机原配置",
       "replaceConfig": "应用本次预设并备份原配置"
+    },
+    "rootScriptBuilder": {
+      "heading": "生成 root 直装脚本",
+      "description": "填好参数直接下载一份 cp-daemon.sh：连到本面板下载当前这一份 Agent、写入开机钩子、立即拉起并等注册完成。全程不写模块目录，Root 管理器的模块列表里一行都不会出现。",
+      "panelAddress": "面板地址",
+      "panelHint": "复用上面的信令地址与端口，无需再填一次。",
+      "deviceIdPlaceholder": "留空则沿用日志里的 ID，否则按序列号生成",
+      "deviceIdHint": "留空时每台手机各自生成 ID，同一份脚本可批量下发。",
+      "iceHint": "已按面板配置预填；清空则改由信令服务器下发，保留就固定写进脚本。",
+      "advancedSettings": "高级参数（可选）",
+      "snapshot": "缩略图间隔（秒）",
+      "snapshotHint": "默认 5；填 -1 关闭缩略图上传。",
+      "installDir": "安装目录",
+      "installDirHint": "默认 /data/local/tmp；必须是已存在的绝对路径。",
+      "hookName": "开机钩子文件名",
+      "hookNameHint": "默认 01-cp.sh，必须 .sh 结尾，放在 /data/adb/service.d。",
+      "skipDownload": "跳过下载（CP_SKIP=1，复用手机上已有文件）",
+      "rawDownload": "下载未压缩原文件（CP_RAW=1，不走 .gz）",
+      "generate": "生成并下载脚本",
+      "generating": "正在生成…",
+      "copyPull": "复制「手机上直接拉取并安装」",
+      "success": "已生成 {filename}。",
+      "summary": "脚本参数：{detail}",
+      "runHint": "手机 root shell 里执行：sh {dir}/<脚本> install；同一条命令重跑即为重装，upgrade 不需要额外步骤。",
+      "pullTitle": "不想传文件？让手机自己拉",
+      "pullHint": "在手机 shell 里依次执行这三行：curl 拉取脚本（普通 shell 即可）→ su 进 root → sh 安装，效果与下载后再执行一致。",
+      "errors": {
+        "templateUnavailable": "取不到面板上的 cp-daemon.sh 模板，请联系管理员确认该文件已随面板发布。",
+        "invalidTemplate": "面板上的 cp-daemon.sh 结构与预期不符，缺少可替换的默认值行，请联系管理员更新。",
+        "invalidChars": "输入含有换行或控制字符，请检查后重试。",
+        "invalidHost": "面板地址无效，请填写 IP 或域名（可带端口）。",
+        "invalidPort": "面板端口必须是 1–65535 之间的整数。",
+        "invalidDeviceId": "设备 ID 只能包含字母、数字、点、下划线和连字符。",
+        "invalidSnapshot": "缩略图间隔必须是 -1 到 3600 之间的整数。",
+        "invalidDir": "安装目录必须是以 / 开头的绝对路径，且不能包含 ..",
+        "invalidHook": "钩子文件名只能是字母数字与 . _ -，且必须以 .sh 结尾。",
+        "invalidIce": "ICE 配置不能包含换行。",
+        "generationFailed": "生成失败，请重试。"
+      }
     }
   },
   "license": {
@@ -2515,5 +2571,13 @@
     "swipeUp": "⬆ 上滑",
     "swipeDown": "⬇ 下滑",
     "swipeHint": "按住拖拽或滚动滚轮可在真机上滑动屏幕"
+  },
+  "deviceStudio": {
+    "backToList": "返回设备列表",
+    "preparing": "正在准备控制台…",
+    "groupSession": "会话",
+    "groupKeys": "电源与按键",
+    "groupTools": "外设与工具",
+    "groupCustom": "自定义快捷键"
   }
 }

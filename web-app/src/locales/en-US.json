@@ -257,6 +257,7 @@
     "home": "Home",
     "tasks": "Recent Apps",
     "power": "Power",
+    "wakeScreen": "Wake Screen",
     "volumeUp": "Vol+",
     "volumeDown": "Vol-",
     "rotate": "Rotate Screen",
@@ -778,6 +779,8 @@
     "ipHint": "Controls filtering of IPv4 / IPv6 ICE candidates",
     "turnOffScreen": "Turn Screen Off on Connect",
     "turnOffScreenHint": "Turns off physical backlight after streaming starts (Privacy & Battery saving)",
+    "wakeOnConnect": "Wake Screen On Connect",
+    "wakeOnConnectHint": "When off, connecting no longer wakes the screen; use the sidebar power key to wake it manually",
     "stayAwake": "Stay Awake",
     "stayAwakeHint": "Prevents device from sleeping during connection and preview",
     "verboseLog": "Enable Agent Debug Log",
@@ -1225,7 +1228,9 @@
         "adb": "PC ADB Setup (Non-Root)",
         "adbShort": "PC ADB Setup",
         "magisk": "Magisk Module (Root Auto-Start)",
-        "magiskShort": "Magisk Module (Root)"
+        "magiskShort": "Magisk Module (Root)",
+        "sh": "Root Install Script (No Module Entry)",
+        "shShort": "Root Script"
       },
       "appBannerTitle": "Mobile Direct Connect: Android App Client",
       "appBannerDesc": "Run directly on your Android device without a PC. Supports Root / Shizuku dual engines and foreground persistent keep-alive.",
@@ -1275,7 +1280,19 @@
       "methodBDesc": "Run <code>su</code> then <code>cpctl</code> in phone terminal (e.g. Termux). Press <code>4</code> to modify signaling URL, ICE servers, device ID, and bitrate.",
       "verifyMagiskTitle": "Verify Magisk Module Service Status",
       "otherMagiskDownloads": "Download the Original Module",
-      "otherMagiskMethods": "Other Configuration Methods (CLI & Terminal)"
+      "otherMagiskMethods": "Other Configuration Methods (CLI & Terminal)",
+      "shPrereqTitle": "📋 Prerequisites for the root script:",
+      "shPrereqRoot": "<b>Device</b>: already rooted (Magisk / KernelSU / APatch) and able to run <code>su</code>.",
+      "shPrereqNoModule": "<b>No</b> module flashing and <b>no</b> reboot required; <b>no</b> <code>chmod 777</code> — mode 644 is enough when running it with <code>sh</code>.",
+      "getRootScript": "Generate the install script",
+      "runRootScriptTitle": "Push the script and run it as root",
+      "runRootScriptDesc": "The script pulls the current Agent from this panel, writes a boot hook into <code>/data/adb/service.d</code>, starts it, and waits for registration. The root manager's <b>module list stays empty</b>.",
+      "pushTitle": "Push to device",
+      "installTitle": "Run in a root shell",
+      "shNoteTag": "Versus a module",
+      "shNoteTitle": "Why the module list stays empty",
+      "shNoteDesc": "The module list only scans <code>/data/adb/modules</code> and <code>/data/adb/modules_update</code>; this script writes a single <code>service.d</code> hook, which is a plain script, not a module. If the old ZIP module is present, install removes its directory too.",
+      "verifyRootScriptTitle": "Verify status and logs"
     },
     "magiskBuilder": {
       "maxFps": "Maximum FPS (0 for unlimited)",
@@ -1316,6 +1333,45 @@
       "generatedSettings": "This download: boot auto-start {autoStart}; configuration {configPolicy}.",
       "preserveConfig": "preserve the phone’s existing settings",
       "replaceConfig": "apply these presets and back up existing settings"
+    },
+    "rootScriptBuilder": {
+      "heading": "Generate the root install script",
+      "description": "Fill in the fields and download a ready cp-daemon.sh: it pulls the current Agent from this panel, writes the boot hook, starts it, and waits for registration. Nothing is written to the module directory, so the root manager's module list stays empty.",
+      "panelAddress": "Panel address",
+      "panelHint": "Reuses the signaling address and port above — no need to type it again.",
+      "deviceIdPlaceholder": "Blank: reuse the logged ID or derive one from the serial",
+      "deviceIdHint": "Leave blank so each phone generates its own ID; one script works for a batch.",
+      "iceHint": "Prefilled from the panel config; clear it to let the signaling server supply ICE, keep it to pin the value into the script.",
+      "advancedSettings": "Advanced settings (optional)",
+      "snapshot": "Thumbnail interval (seconds)",
+      "snapshotHint": "Default 5; -1 disables thumbnail upload.",
+      "installDir": "Install directory",
+      "installDirHint": "Default /data/local/tmp; must be an existing absolute path.",
+      "hookName": "Boot hook file name",
+      "hookNameHint": "Default 01-cp.sh, must end with .sh, placed in /data/adb/service.d.",
+      "skipDownload": "Skip download (CP_SKIP=1, reuse files already on the phone)",
+      "rawDownload": "Download the uncompressed original (CP_RAW=1, no .gz)",
+      "generate": "Generate and download script",
+      "generating": "Generating…",
+      "copyPull": "Copy “fetch and install on the phone”",
+      "success": "Generated {filename}.",
+      "summary": "Script settings: {detail}",
+      "runHint": "In a root shell: sh {dir}/<script> install. Re-running the same command reinstalls; no separate upgrade step.",
+      "pullTitle": "No file transfer? Let the phone fetch it",
+      "pullHint": "Run these three lines in the phone shell: curl fetches the script (plain shell is enough), su enters root, sh installs. The result matches downloading and running the script.",
+      "errors": {
+        "templateUnavailable": "Cannot fetch cp-daemon.sh from the panel. Ask the administrator to confirm the file ships with the panel.",
+        "invalidTemplate": "The panel's cp-daemon.sh does not match the expected structure (missing replaceable default lines). Ask the administrator to update it.",
+        "invalidChars": "Input contains newlines or control characters. Please check it.",
+        "invalidHost": "Invalid panel address. Enter an IP or hostname, optionally with a port.",
+        "invalidPort": "The panel port must be an integer between 1 and 65535.",
+        "invalidDeviceId": "Device ID may only contain letters, digits, dot, underscore and hyphen.",
+        "invalidSnapshot": "Thumbnail interval must be an integer between -1 and 3600.",
+        "invalidDir": "Install directory must be an absolute path starting with / and must not contain ..",
+        "invalidHook": "Hook file name may only contain letters, digits and . _ - and must end with .sh.",
+        "invalidIce": "ICE settings must not contain newlines.",
+        "generationFailed": "Generation failed. Please try again."
+      }
     }
   },
   "license": {
@@ -2515,5 +2571,13 @@
     "swipeUp": "⬆ Swipe Up",
     "swipeDown": "⬇ Swipe Down",
     "swipeHint": "Drag or scroll wheel to swipe screen on device"
+  },
+  "deviceStudio": {
+    "backToList": "Back to devices",
+    "preparing": "Preparing console…",
+    "groupSession": "Session",
+    "groupKeys": "Power & Keys",
+    "groupTools": "Peripherals",
+    "groupCustom": "Custom shortcuts"
   }
 }
