@@ -1,5 +1,5 @@
 <template>
-  <div class="device-panel-view" :class="{ 'is-mobile': isMobile, 'mobile-landscape': !windowMode && isMobile && isVideoLandscape && !isScreenLandscape, 'is-web-fullscreen': isWebFullscreen, 'is-camera-surveillance': isCameraMode }" @mousemove="onFsUiActivity" @touchstart.passive="onFsUiActivity">
+  <div class="device-panel-view" :class="{ 'is-mobile': isMobile, 'is-studio': isStudio, 'mobile-landscape': !windowMode && isMobile && isVideoLandscape && !isScreenLandscape, 'is-web-fullscreen': isWebFullscreen, 'is-camera-surveillance': isCameraMode }" @mousemove="onFsUiActivity" @touchstart.passive="onFsUiActivity">
     <!-- 主内容区 (视频部分) -->
     <div class="device-client-main">
       <!-- 主视频容器 -->
@@ -320,6 +320,9 @@
                 {{ (isFullscreen || isWebFullscreen) ? $t('deviceClient.exitFullscreen') : $t('deviceClient.fullscreen') }}
               </button>
               <div class="fab-divider"></div>
+              <button class="fab-item" @click="wakeScreen(); showMobileMenu=false">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg> {{ $t('deviceClient.wakeScreen') }}
+              </button>
               <template v-if="!forbidTerminal">
               <button class="fab-item" @click="quickKey('input keyevent 26'); showMobileMenu=false">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg> {{ $t('deviceClient.power') }}
@@ -427,6 +430,22 @@
       </div>
     </div>
 
+    <!-- 独立页面（studio）模式下的底部状态条 -->
+    <div v-if="isStudio" class="studio-status-bar">
+      <span class="ss-item ss-status" :class="currentWebRTC.status.value">
+        <i class="ss-dot"></i>{{ statusText }}
+      </span>
+      <span class="ss-item">{{ isWebSocketMode ? $t('deviceClient.protocolWS') : $t('deviceClient.protocolWebRTC') }}</span>
+      <span class="ss-item" v-if="videoStats">{{ videoStats.fps }} fps</span>
+      <span class="ss-item" v-if="videoStats">
+        {{ videoStats.bitrate > 1000 ? (videoStats.bitrate / 1000).toFixed(1) + ' Mbps' : videoStats.bitrate + ' kbps' }}
+      </span>
+      <span class="ss-spacer"></span>
+      <span class="ss-item ss-agent" :title="$t('deviceClient.agentVersionTitle', { version: agentVersion })">
+        Agent {{ agentVersion.split('-')[0] }}
+      </span>
+    </div>
+
     <!-- PC 右侧控制栏 (常规云手机模式) -->
     <div 
       v-if="!isMobile && !isMini && !isCameraMode" 
@@ -450,6 +469,7 @@
       </button>
 
       <div class="sidebar-group">
+        <div v-if="isStudio" class="studio-group-title">{{ $t('deviceStudio.groupSession') }}</div>
         <button v-if="authStore.isAdmin || deviceStore.devices.length > 1" class="sidebar-btn group-control-btn" :class="{ active: groupControlStore.isGroupControlActive }" @click="toggleGroupControl" :title="groupControlStore.isGroupControlActive ? $t('deviceClient.cancelGroupControl') : $t('deviceClient.groupControl')">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="9" rx="1"></rect>
@@ -475,6 +495,11 @@
           <span class="btn-text">{{ isWebFullscreen ? $t('deviceClient.exitWebFullscreenShort') : $t('deviceClient.webFullscreenShort') }}</span>
         </button>
         <div class="sidebar-divider"></div>
+        <div v-if="isStudio" class="studio-group-title">{{ $t('deviceStudio.groupKeys') }}</div>
+        <button class="sidebar-btn" @click="wakeScreen()" :title="$t('deviceClient.wakeScreen')">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+          <span class="btn-text">{{ $t('deviceClient.wakeScreen') }}</span>
+        </button>
         <template v-if="!forbidTerminal">
         <button class="sidebar-btn" @click="quickKey('input keyevent 26')" :title="$t('deviceClient.power')">
           <svg class="icon" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
@@ -497,6 +522,7 @@
           <span class="btn-text">{{ $t('deviceClient.volumeDown') }}</span>
         </button>
         </template>
+        <div v-if="isStudio" class="studio-group-title">{{ $t('deviceStudio.groupTools') }}</div>
         <button 
           class="sidebar-btn" 
           :class="{ active: pageAudioMuted, disabled: isWebSocketMode }" 
@@ -575,6 +601,7 @@
       <div class="sidebar-divider"></div>
       
       <div class="sidebar-group custom-group" v-if="!forbidTerminal">
+        <div v-if="isStudio" class="studio-group-title">{{ $t('deviceStudio.groupCustom') }}</div>
         <div v-for="(btn, idx) in customButtons" :key="idx" class="sidebar-btn-wrapper">
           <button class="sidebar-btn custom-btn" @click="quickKey(btn.cmd)" :title="btn.cmd">
             <svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
@@ -984,6 +1011,7 @@
 import CameraZoomSlider from '../components/CameraZoomSlider.vue'
 import { ref, shallowRef, computed, onBeforeUnmount, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { debugLog, debugWarn } from '@/utils/debug'
 import { useDeviceStore } from '@/stores/devices'
 import { useWebRTC } from '@/composables/useWebRTC'
@@ -1026,6 +1054,11 @@ const props = defineProps({
   audioMuted: {
     type: Boolean,
     default: false
+  },
+  // 'aside' = 右侧窄面板（原行为）；'studio' = 独立页面宽控制栏布局
+  layout: {
+    type: String,
+    default: 'aside'
   }
 })
 
@@ -1337,6 +1370,10 @@ const scrcpyOptions = computed(() => {
     audio_low_latency: localSettings.value.audioLowLatency,
     debug: localSettings.value.debug,
     snapshot_interval: localSettings.value.snapshotInterval,
+    // 连接时是否点亮屏幕：透传给 scrcpy-server 的 power_on 开关。
+    // 关闭后 scrcpy-server 启动时不主动唤醒屏幕，设备保持连接前的亮灭状态；
+    // 侧栏保留「点亮屏幕」按钮，需要时手动点一下即可。
+    power_on: localSettings.value.wakeOnConnect === true,
     power_off: localSettings.value.powerOff,
     video_codec: availableRtcVideoCodecs(currentDevice.value?.info?.video_codecs || ['h264']).includes(localSettings.value.videoCodec)
       ? localSettings.value.videoCodec : 'h264',
@@ -2149,6 +2186,8 @@ let layoutInterval = null
 
 // 手机端和视频方向检测
 const isMobile = ref(window.innerWidth <= 1024)
+// studio 独立页面布局（必须定义在 isMobile 之后，避免 TDZ）
+const isStudio = computed(() => props.layout === 'studio' && !isMobile.value)
 const isVideoLandscape = ref(false)
 const isScreenLandscape = ref(window.innerWidth > window.innerHeight)
 
@@ -2287,7 +2326,11 @@ let manualGetClipboardTimer = null
   }, 1000)
 }
 
+const router = useRouter()
+
 const handlePopState = (e) => {
+  // studio 独立页面由 vue-router 自己处理返回，不要在这里断连
+  if (isStudio.value) return
   // 当用户按下物理返回键，或者浏览器后退时
   // 多机直连下每个 DeviceClient 实例都会收到 popstate 广播：
   // 只让当前聚焦的实例响应，且只关闭自己，避免一次返回键把 N 台设备全部断开
@@ -2346,7 +2389,8 @@ watch(effectiveAudioMuted, (val) => {
 })
 
 onMounted(() => {
-  window.history.pushState({ panel: 'open' }, '')
+  // studio 独立页面已经有真实路由历史，不要再压一条伪记录
+  if (!isStudio.value) window.history.pushState({ panel: 'open' }, '')
   window.addEventListener('popstate', handlePopState)
   window.addEventListener('cloudphone-settings-updated', handleSettingsUpdated)
   
@@ -2393,6 +2437,8 @@ onBeforeUnmount(disconnectStream)
 
 onUnmounted(() => {
   document.removeEventListener('click', onGlobalClick)
+  if (wakeOnConnectTimer) { clearTimeout(wakeOnConnectTimer); wakeOnConnectTimer = null }
+  if (wakeRetryTimer) { clearTimeout(wakeRetryTimer); wakeRetryTimer = null }
   if (cameraClockTimer) clearInterval(cameraClockTimer)
   if (fsUiHideTimer) { clearTimeout(fsUiHideTimer); fsUiHideTimer = null }
   if (recordingTimer) clearInterval(recordingTimer)
@@ -2802,6 +2848,64 @@ function quickKey(cmd) {
   webrtc.sendCommand(cmd)
 }
 
+// 主动点亮屏幕：KEYCODE_WAKEUP(224) 是「点亮」而不是电源开关(26)，不会把已亮的屏误关。
+// scrcpy 的 power_off 熄屏后，收到 224 会自动把 display power 恢复成 NORMAL。
+// 注意：WebRTC 的 connected 状态早于 input DataChannel 就绪，此时 sendInjectKeycode 会返回
+// false 并打印 “inputChannel is not open”，所以这里必须重试，否则连接时的自动点亮会静默失效。
+let wakeRetryTimer = null
+function pushWakeKeycode() {
+  if (typeof webrtc.sendInjectKeycode === 'function') {
+    const down = webrtc.sendInjectKeycode(0, 224)
+    if (down === false) return false
+    setTimeout(() => webrtc.sendInjectKeycode(1, 224), 40)
+    return true
+  }
+  // 兜底走 command 通道，受 forbid_terminal 管控
+  if (forbidTerminal.value) return true
+  quickKey('input keyevent 224')
+  return true
+}
+
+function wakeScreen(attempt = 0) {
+  if (wakeRetryTimer) {
+    clearTimeout(wakeRetryTimer)
+    wakeRetryTimer = null
+  }
+  if (pushWakeKeycode()) return
+  if (attempt >= 10) return
+  wakeRetryTimer = setTimeout(() => {
+    wakeRetryTimer = null
+    wakeScreen(attempt + 1)
+  }, 300)
+}
+
+// 连接时按开关收敛屏幕状态：
+//   wakeOnConnect = true  → power_on 已让 scrcpy-server 点亮屏幕，这里再补一次 WAKEUP
+//                           兜住「设备本来处于睡眠、scrcpy 只唤醒显示不唤醒系统」的情况；
+//   wakeOnConnect = false → power_on=false，scrcpy-server 不主动点亮，这里完全不碰屏幕。
+let wakeOnConnectTimer = null
+function applyWakeOnConnectPolicy() {
+  if (wakeOnConnectTimer) {
+    clearTimeout(wakeOnConnectTimer)
+    wakeOnConnectTimer = null
+  }
+  if (isCameraMode.value) return
+  if (windowMode) return
+  if (localSettings.value.wakeOnConnect !== true) return
+  wakeOnConnectTimer = setTimeout(() => {
+    wakeOnConnectTimer = null
+    wakeScreen()
+  }, 700)
+}
+
+watch(
+  () => currentWebRTC.value?.status?.value,
+  (st, prev) => {
+    if (st === 'connected' && prev !== 'connected') applyWakeOnConnectPolicy()
+  }
+)
+
+
 function togglePageMute() {
   if (props.audioMuted) {
     deviceStore.focusDevice(currentId.value)
@@ -3039,7 +3143,10 @@ defineExpose({
   isPiP,
   pictureInPictureSupported,
   isCanvasRendering,
-  triggerQuickTextToast
+  triggerQuickTextToast,
+  // studio 独立页面顶栏使用
+  openSettings: () => { showSettingsModal.value = true },
+  requestDisconnect: () => deviceStore.requestCloseDevice(currentId.value)
 })
 </script>
 
@@ -3514,6 +3621,147 @@ defineExpose({
   height: 1px;
   background: #333;
   margin: 4px 0;
+}
+
+/* ===== studio 独立页面布局 ===== */
+.studio-status-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  background: #0b0e13;
+  border-top: 1px solid #21262d;
+  font-size: 11px;
+  color: #8b949e;
+  z-index: 12;
+  pointer-events: none;
+}
+.studio-status-bar .ss-spacer { flex: 1; }
+.studio-status-bar .ss-item { white-space: nowrap; }
+.studio-status-bar .ss-status { display: inline-flex; align-items: center; gap: 6px; color: #c9d1d9; }
+.studio-status-bar .ss-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #8b949e; display: inline-block;
+}
+.studio-status-bar .ss-status.connected .ss-dot { background: #2ea44f; box-shadow: 0 0 6px rgba(46,164,79,.8); }
+.studio-status-bar .ss-status.error .ss-dot { background: #f85149; }
+.studio-status-bar .ss-status.connecting .ss-dot,
+.studio-status-bar .ss-status.signaling .ss-dot { background: #d29922; }
+.studio-status-bar .ss-agent { color: #555; }
+
+.device-panel-view.is-studio .device-client-main { padding-bottom: 28px; }
+
+/* 宽控制栏：64px 图标条 → 236px 分组面板 */
+.device-panel-view.is-studio .control-sidebar {
+  width: 236px;
+  align-items: stretch;
+  padding: 14px 12px;
+  gap: 10px;
+  background: #0f1319;
+}
+.device-panel-view.is-studio .sidebar-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  align-items: stretch;
+}
+.device-panel-view.is-studio .studio-group-title {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #6e7681;
+  padding: 2px 2px 0;
+  margin-top: 2px;
+  user-select: none;
+}
+.device-panel-view.is-studio .studio-group-title:not(:first-child) {
+  margin-top: 8px;
+  border-top: 1px solid #1c2128;
+  padding-top: 10px;
+}
+.device-panel-view.is-studio .sidebar-btn {
+  width: 100%;
+  height: 40px;
+  flex-direction: row;
+  gap: 7px;
+  border-radius: 7px;
+  padding: 0 8px;
+  justify-content: flex-start;
+  background: #171b22;
+}
+.device-panel-view.is-studio .sidebar-btn .icon {
+  width: 17px;
+  height: 17px;
+  margin-bottom: 0;
+  flex: 0 0 auto;
+}
+.device-panel-view.is-studio .sidebar-btn .btn-text {
+  font-size: 11.5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.device-panel-view.is-studio .sidebar-btn-wrapper { width: 100%; }
+.device-panel-view.is-studio .sidebar-btn-delete { top: 3px; right: 3px; width: 14px; height: 14px; }
+.device-panel-view.is-studio .sidebar-divider { display: none; }
+.device-panel-view.is-studio .sidebar-agent-version { width: 100%; text-align: center; }
+/* 单列：分组标题独占，自定义按键组整行 */
+.device-panel-view.is-studio .custom-group { grid-template-columns: 1fr; }
+.device-panel-view.is-studio .sidebar-btn.group-control-btn { grid-column: 1 / -1; }
+
+@media (max-width: 1279px) {
+  /* 过渡区间：单列全宽按钮，避免两列窄卡把中文标题挤成省略号。
+     基础 .sidebar-group 是 display:flex，这里必须显式转 grid 并撑满，
+     否则 grid-template-columns 不生效、按钮仍是 48px 图标卡。 */
+  .device-panel-view.is-studio .control-sidebar { width: 176px; padding: 12px 10px; gap: 8px; }
+  .device-panel-view.is-studio .sidebar-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .device-panel-view.is-studio .sidebar-btn { width: 100%; height: 36px; }
+  .device-panel-view.is-studio .sidebar-btn .btn-text { font-size: 11px; }
+}
+
+@media (max-width: 1100px) {
+  /* 窄屏回落成原来的图标条 */
+  .device-panel-view.is-studio .control-sidebar {
+    width: 64px;
+    align-items: center;
+    padding: 16px 0;
+    gap: 12px;
+  }
+  .device-panel-view.is-studio .sidebar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+  .device-panel-view.is-studio .sidebar-btn {
+    width: 48px;
+    height: 48px;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  .device-panel-view.is-studio .sidebar-btn .icon { margin-bottom: 2px; }
+  /* 48px 宽放不下四个汉字，改成纯图标条 + title 提示，避免截成「点…」 */
+  .device-panel-view.is-studio .sidebar-btn .btn-text { display: none; }
+  .device-panel-view.is-studio .sidebar-btn.custom-btn .btn-text { display: none; }
+  .device-panel-view.is-studio .studio-group-title { display: none; }
+  .device-panel-view.is-studio .sidebar-divider { display: block; }
 }
 
 /* 悬浮菜单全屏遮罩 */

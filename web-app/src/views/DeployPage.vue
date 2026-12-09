@@ -1,11 +1,11 @@
 <template>
   <div class="deploy-page">
-    <div class="deploy-layout" :class="{ 'magisk-layout': manualMode === 'magisk' }">
+    <div class="deploy-layout" :class="{ 'magisk-layout': manualMode === 'magisk' || manualMode === 'sh' }">
       <!-- 左侧: 参数表单 -->
-      <section v-if="manualMode !== 'magisk'" class="form-section">
+      <section v-if="manualMode !== 'magisk' && manualMode !== 'sh'" class="form-section">
         <h2 class="section-title">{{ $t('deploy.title') }}</h2>
 
-        <div v-if="manualMode !== 'magisk'" class="webusb-warning">
+        <div v-if="manualMode !== 'magisk' && manualMode !== 'sh'" class="webusb-warning">
           ⚠️ <b>{{ $t('deploy.warningTitle') }}</b>：{{ $t('deploy.warningNotice') }}<br>
           💡 <b>{{ $t('deploy.warningTipTitle') }}</b>：{{ $t('deploy.warningTip') }}
         </div>
@@ -81,7 +81,7 @@
       <!-- 右侧: 部署进度与手动部署指导 -->
       <div class="right-column">
         <!-- 部署日志/进度 -->
-        <section v-if="manualMode !== 'magisk'" class="log-section">
+        <section v-if="manualMode !== 'magisk' && manualMode !== 'sh'" class="log-section">
           <h2 class="section-title">{{ $t('deploy.progress.title') }}</h2>
 
           <!-- 步骤列表 -->
@@ -133,6 +133,14 @@
               >
                 <span class="tab-icon">📱</span>
                 <span class="tab-text">{{ $t('deploy.manual.tabs.magisk') }}</span>
+              </button>
+              <button 
+                class="mode-tab-btn sh-tab" 
+                :class="{ active: manualMode === 'sh' }" 
+                @click="manualMode = 'sh'"
+              >
+                <span class="tab-icon">📜</span>
+                <span class="tab-text">{{ $t('deploy.manual.tabs.sh') }}</span>
               </button>
             </div>
           </div>
@@ -406,6 +414,90 @@ adb shell "su -c cpctl log"</pre>
               </div>
             </div>
           </div>
+
+          <!-- 途径三：root 直装 sh 脚本（不产生模块条目） -->
+          <div v-else-if="manualMode === 'sh'" class="manual-mode-block">
+            <div class="manual-prereqs sh-prereqs">
+              <div class="qs-prereq-title sh-title">{{ $t('deploy.manual.shPrereqTitle') }}</div>
+              <ul class="qs-prereq-list">
+                <li v-html="$t('deploy.manual.shPrereqRoot')"></li>
+                <li v-html="$t('deploy.manual.shPrereqNoModule')"></li>
+              </ul>
+            </div>
+
+            <div class="step-flow-layout">
+              <!-- 第一步：生成脚本 -->
+              <div class="flow-step-card download-step-card">
+                <div class="step-header">
+                  <span class="step-badge sh-badge">{{ $t('deploy.manual.step1') }}</span>
+                  <span class="step-title">{{ $t('deploy.manual.getRootScript') }}</span>
+                </div>
+                <RootScriptBuilder :options="form" @update:options="Object.assign(form, $event)" />
+              </div>
+
+              <!-- 第二步：推到手机并以 root 执行 -->
+              <div class="flow-step-card guide-step-card">
+                <div class="step-header">
+                  <span class="step-badge sh-badge">{{ $t('deploy.manual.step2') }}</span>
+                  <span class="step-title">{{ $t('deploy.manual.runRootScriptTitle') }}</span>
+                </div>
+                <p class="step-desc" v-html="$t('deploy.manual.runRootScriptDesc')"></p>
+                <div class="command-grid">
+                  <div class="command-card">
+                    <div class="script-box-title">
+                      <span class="os-tag unix">
+                        <svg class="os-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <polyline points="4 17 10 11 4 5"></polyline>
+                          <line x1="12" y1="19" x2="20" y2="19"></line>
+                        </svg>
+                        adb push
+                      </span>
+                      <span>{{ $t('deploy.manual.pushTitle') }}</span>
+                    </div>
+                    <div class="code-container">
+                      <pre class="code-block wrap">{{ rootPushCmd }}</pre>
+                      <button class="copy-code-btn" @click="copyCommand(rootPushCmd)">{{ $t('deploy.manual.copyCmd') }}</button>
+                    </div>
+                  </div>
+                  <div class="command-card">
+                    <div class="script-box-title">
+                      <span class="os-tag unix">
+                        <svg class="os-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                          <polyline points="4 17 10 11 4 5"></polyline>
+                          <line x1="12" y1="19" x2="20" y2="19"></line>
+                        </svg>
+                        su
+                      </span>
+                      <span>{{ $t('deploy.manual.installTitle') }}</span>
+                    </div>
+                    <div class="code-container">
+                      <pre class="code-block wrap">{{ rootInstallCmd }}</pre>
+                      <button class="copy-code-btn" @click="copyCommand(rootInstallCmd)">{{ $t('deploy.manual.copyCmd') }}</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="batch-deploy-banner sh-banner">
+                  <div class="batch-banner-header">
+                    <span class="batch-tag sh-tag">{{ $t('deploy.manual.shNoteTag') }}</span>
+                    <span class="batch-title">{{ $t('deploy.manual.shNoteTitle') }}</span>
+                  </div>
+                  <p class="batch-desc" v-html="$t('deploy.manual.shNoteDesc')"></p>
+                </div>
+              </div>
+
+              <!-- 第三步：验证与切换 -->
+              <div class="flow-step-card verify-step-card">
+                <div class="step-header">
+                  <span class="step-badge sh-badge">{{ $t('deploy.manual.step3') }}</span>
+                  <span class="step-title">{{ $t('deploy.manual.verifyRootScriptTitle') }}</span>
+                </div>
+                <div class="code-container">
+                  <pre class="code-block wrap">{{ rootCheckCmd }}</pre>
+                  <button class="copy-code-btn" @click="copyCommand(rootCheckCmd)">{{ $t('deploy.manual.copyCmd') }}</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </div>
@@ -417,12 +509,13 @@ import { ref, reactive, watch, nextTick, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDeploy } from '@/composables/useDeploy'
 import MagiskPackageBuilder from '@/components/MagiskPackageBuilder.vue'
+import RootScriptBuilder from '@/components/RootScriptBuilder.vue'
 
 const { t } = useI18n()
 const { isDeploying, deployStatus, deployProgress, deployError, deployLog, deployAgent } = useDeploy()
 
 const logArea = ref(null)
-const manualMode = ref('adb') // 'adb' | 'magisk'
+const manualMode = ref('adb') // 'adb' | 'magisk' | 'sh'
 
 const form = reactive({
   signalingUrl: '',
@@ -432,6 +525,7 @@ const form = reactive({
   externalAddr: '',
   webrtcPort: '',
   iceServers: '',
+  installDir: '/data/local/tmp',
 })
 
 const steps = computed(() => [
@@ -590,6 +684,27 @@ const magiskCommand = computed(() => {
 const checkAgentCmd = 'adb shell "ps -A | grep cloudphone-agent"'
 const checkMagiskCmd = 'adb shell "su -c cpctl status"'
 
+// root 直装 sh 脚本：脚本名带面板地址与设备 ID，命令里直接展示真实文件名
+const rootScriptHost = computed(() => {
+  const raw = (form.signalingUrl || '').trim().replace(/^[a-z][a-z\d+.-]*:\/\//i, '').replace(/\/+$/, '')
+  const bracket = raw.match(/^(\[[0-9A-Fa-f:.]+\])(?::\d+)?$/)
+  const host = bracket ? bracket[1] : (raw.split(':')[0] || window.location.hostname)
+  return host.replace(/[^A-Za-z0-9._-]/g, '_') || 'panel'
+})
+const rootScriptName = computed(() => {
+  const id = (form.deviceId || '').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 48)
+  return `cp-daemon-${rootScriptHost.value}-${id || 'auto'}.sh`
+})
+const rootScriptDir = computed(() => (form.installDir || '/data/local/tmp').replace(/\/+$/, '') || '/data/local/tmp')
+const rootPushCmd = computed(() => `adb push ${rootScriptName.value} ${rootScriptDir.value}/`)
+const rootInstallCmd = computed(() => `su -c 'sh ${rootScriptDir.value}/${rootScriptName.value} install'`)
+const rootCheckCmd = computed(() => [
+  `su -c 'sh ${rootScriptDir.value}/${rootScriptName.value} status'`,
+  '# 看门狗与进程：',
+  'adb shell "su -c ps -A | grep -E \'cp-daemon|cloudphone-agent\'"',
+  '# 实时日志：',
+  `adb shell "su -c tail -f ${rootScriptDir.value}/cloudphone-agent.log"`,
+].join('\n'))
 // 一键复制命令到剪贴板
 function copyCommand(text) {
   navigator.clipboard.writeText(text).then(() => {
@@ -1181,6 +1296,39 @@ onMounted(async () => {
 .mode-tab-btn.magisk-tab.active {
   background: rgba(168, 85, 247, 0.2);
   color: #c084fc;
+}
+
+.mode-tab-btn.sh-tab.active {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+}
+
+.step-badge.sh-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+}
+
+.batch-deploy-banner.sh-banner {
+  background: rgba(34, 197, 94, 0.04);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.batch-tag.sh-tag {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.batch-deploy-banner.sh-banner .batch-title {
+  color: #4ade80;
+}
+
+.manual-prereqs.sh-prereqs {
+  border-color: rgba(34, 197, 94, 0.2);
+  background: rgba(34, 197, 94, 0.04);
+}
+
+.qs-prereq-title.sh-title {
+  color: #4ade80;
 }
 
 /* 部署前准备须知 */
