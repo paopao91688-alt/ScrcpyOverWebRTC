@@ -1490,9 +1490,9 @@ onUnmounted(() => {
 })
 
 function connectDevice(deviceId) {
-  // 默认卡片或列表点击均以屏幕直连为主
+  // 点开设备 → 直达独立控制页 /device/:id（页面内自己负责 openDevice 与建连）
   deviceStore.setDeviceMode(deviceId, 'display')
-  deviceStore.setActiveDevice(deviceId)
+  router.push(`/device/${encodeURIComponent(deviceId)}`)
 }
 </script>
 
