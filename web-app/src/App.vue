@@ -55,8 +55,8 @@
       </div>
     </div>
 
-    <!-- 1. 全局侧边导航 (仅PC显示) -->
-    <aside v-if="!isMobile" class="workspace-sidebar">
+    <!-- 1. 全局侧边导航 (仅PC显示；设备独立控制页隐藏，让画面吃满窗口) -->
+    <aside v-if="!isMobile && !isDedicatedDevicePage" class="workspace-sidebar">
       <nav class="side-nav">
         <button class="nav-brand" :aria-expanded="isNavExpanded" @click="isNavExpanded = !isNavExpanded" :aria-label="isNavExpanded ? $t('nav.collapse') : $t('nav.expand')">
           <img src="/logo.svg" alt="" class="nav-brand-img" />
@@ -179,7 +179,7 @@
 
     <!-- 2. 主内容区域 -->
     <main class="main-content" id="main-layout-content">
-      <header class="top-bar" v-if="!isMobile">
+      <header class="top-bar" v-if="!isMobile && !isDedicatedDevicePage">
         <!-- 1. 左侧：页面主标题、在线设备数与授权徽标 -->
         <div class="top-bar-left">
           <h1 class="page-title">{{ pageTitle }}</h1>
@@ -628,9 +628,12 @@
         </div>
       </header>
       
-      <section class="viewport">
+      <section class="viewport" :class="{ 'viewport-bare': isDedicatedDevicePage }">
         <router-view v-slot="{ Component }">
-          <transition name="fade" mode="out-in">
+          <!-- 设备独立控制页不做淡入淡出：out-in 的离场动画会推迟进场，
+               断链/慢帧时表现为半秒白屏，点卡片应该瞬时进控制台 -->
+          <component :is="Component" v-if="isDedicatedDevicePage" />
+          <transition v-else name="fade" mode="out-in">
             <component :is="Component" />
           </transition>
         </router-view>
@@ -760,7 +763,7 @@
             <!-- 渲染单机 DeviceClient -->
             <DeviceClient 
               ref="singleDeviceClientRef"
-              v-if="deviceStore.activeDeviceId && (deviceStore.directControlMode === 'single' || isMobile)"
+              v-if="deviceStore.activeDeviceId && (deviceStore.directControlMode === 'single' || isMobile) && !isDedicatedDevicePage"
               :deviceId="deviceStore.activeDeviceId" 
               :key="`${deviceStore.activeDeviceId}_${deviceStore.getDeviceMode(deviceStore.activeDeviceId)}`"
               :is-mini="false"
@@ -787,7 +790,7 @@
     <FloatingWindowManager v-if="!isMobile" />
 
     <!-- 4. 移动端底部导航栏 (仅在主视图显示活跃虚机视频时才隐藏，其余页面均保持可见) -->
-    <nav class="mobile-bottom-nav" v-if="isMobile && (route.path !== '/' || !deviceStore.activeDeviceId)">
+    <nav class="mobile-bottom-nav" v-if="isMobile && !isDedicatedDevicePage && (route.path !== '/' || !deviceStore.activeDeviceId)">
       <router-link to="/" class="mobile-nav-item" exact-active-class="active">
         <svg class="mobile-nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
@@ -1072,9 +1075,12 @@ const pageTitle = computed(() => {
 const isMainMatrixPage = computed(() => route.path === '/')
 
 // 部署 / 大盘页面隐藏右侧控制面板（保持原有行为）
-const isPanelHiddenPage = computed(() => route.path === '/deploy' || route.path === '/monitor')
+// /device/:id 是独立控制页，右侧面板必须彻底不渲染，否则会和页面内的实例抢同一个 WebRTC 连接
+const isDedicatedDevicePage = computed(() => route.path.startsWith('/device/'))
+const isPanelHiddenPage = computed(() => route.path === '/deploy' || route.path === '/monitor' || isDedicatedDevicePage.value)
 const isDevicePanelOpen = computed(() => !!deviceStore.activeDeviceId && !isPanelHiddenPage.value &&
-  !(isMobile.value && route.path === '/files') && (deviceStore.directControlMode === 'single' || isMobile.value))
+  !(isMobile.value && route.path === '/files') && !isDedicatedDevicePage.value &&
+  (deviceStore.directControlMode === 'single' || isMobile.value))
 
 function dispatchTopAction(action) {
   if (action === 'tag-manager') {
@@ -2478,6 +2484,8 @@ body { margin: 0; background: var(--bg-primary); color: #c9d1d9; font-family: -a
 
 .global-status { color: #888; font-size: 13px; }
 .viewport { flex: 1; overflow-y: auto; padding: 12px; }
+/* 独立设备控制页：整页交给 DeviceControlPage 自己管，去掉内边距和滚动条 */
+.viewport-bare { padding: 0; overflow: hidden; }
 
 /* 侧边面板容器 */
 .control-panel-wrapper {

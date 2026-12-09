@@ -248,6 +248,17 @@
 
             <div class="form-group form-group-row">
               <div class="group-info">
+                <label>{{ $t('settings.wakeOnConnect') }}</label>
+                <small class="hint">{{ $t('settings.wakeOnConnectHint') }}</small>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="wakeonconnect-toggle" v-model="localSettings.wakeOnConnect" />
+                <label for="wakeonconnect-toggle"></label>
+              </div>
+            </div>
+
+            <div class="form-group form-group-row">
+              <div class="group-info">
                 <label>{{ $t('settings.stayAwake') }}</label>
                 <small class="hint">{{ $t('settings.stayAwakeHint') }}</small>
               </div>

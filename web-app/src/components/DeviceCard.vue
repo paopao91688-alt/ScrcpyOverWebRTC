@@ -515,9 +515,9 @@ function onCardClick(e) {
   // 离线设备不进入控制页（服务端会拒绝 TypeConnect）
   if (props.device.status !== 'online') return
   if (!showMenu.value) {
-    // 默认点击卡片始终以屏幕连接为主
+    // 点卡片直接进独立控制页 /device/:id
     deviceStore.setDeviceMode(props.device.id, 'display')
-    deviceStore.openDevice(props.device.id)
+    emit('connect', props.device.id)
   }
 }
 

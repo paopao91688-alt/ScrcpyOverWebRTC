@@ -309,8 +309,9 @@ function getMetricColorClass(val, warnThreshold, dangerThreshold) {
 function onRowClick(e) {
   if (props.device.status !== 'online') return
   if (!showMenu.value) {
+    // 点行/缩略图/控制按钮 → 直达独立控制页（由 DeviceList 的 connectDevice 负责路由）
     deviceStore.setDeviceMode(props.device.id, 'display')
-    deviceStore.openDevice(props.device.id)
+    emit('connect', props.device.id)
   }
 }
 
